@@ -1465,18 +1465,6 @@ class CodeGenerator(NodeVisitor):
         """
         return repr(concat(group))
 
-    def _can_fold_as_safe(self, node: nodes.Expr) -> bool:
-        """Check if a node can be treated as safe content during constant
-        folding.  Compile-time string constants and template data are
-        considered safe because they are authored by the template developer
-        rather than derived from user input.
-        """
-        if isinstance(node, nodes.TemplateData):
-            return True
-        if isinstance(node, nodes.Const) and isinstance(node.value, str):
-            return True
-        return False
-
     def _output_child_to_const(
         self, node: nodes.Expr, frame: Frame, finalize: _FinalizeInfo
     ) -> str:
@@ -1490,12 +1478,7 @@ class CodeGenerator(NodeVisitor):
         const = node.as_const(frame.eval_ctx)
 
         if frame.eval_ctx.autoescape:
-            # Compile-time string constants authored by the template
-            # developer are treated as safe content, similar to template
-            # data nodes, and do not need escaping.  Only non-string
-            # constants (e.g. integers, floats) need conversion.
-            if not isinstance(const, str):
-                const = escape(const)
+            const = escape(const)
 
         # Template data doesn't go through finalize.
         if isinstance(node, nodes.TemplateData):
