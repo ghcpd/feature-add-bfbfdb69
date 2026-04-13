@@ -1490,12 +1490,7 @@ class CodeGenerator(NodeVisitor):
         const = node.as_const(frame.eval_ctx)
 
         if frame.eval_ctx.autoescape:
-            # Compile-time string constants authored by the template
-            # developer are treated as safe content, similar to template
-            # data nodes, and do not need escaping.  Only non-string
-            # constants (e.g. integers, floats) need conversion.
-            if not isinstance(const, str):
-                const = escape(const)
+            const = escape(const)
 
         # Template data doesn't go through finalize.
         if isinstance(node, nodes.TemplateData):
