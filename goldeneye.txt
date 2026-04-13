@@ -1,0 +1,1200 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `773b6212-514b-432a-a35c-1f41c3bb3a51`  
+> - **Started:** 4/13/2026, 5:54:09 AM  
+> - **Duration:** 1m 27s  
+> - **Exported:** 4/13/2026, 5:55:36 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_444f2fec.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 4s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_444f2fec.txt.**
+
+/tmp/prompt_444f2fec.txt
+
+<details>
+<summary>84 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/jinja
+7. - Local repo: /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo  (read & edit files here)
+8. - Docker container: bugbash-6c49d24b  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## String literals not being escaped when autoescape is on
+12. 
+13. I recently upgraded Jinja2 to the latest version and noticed that HTML special characters inside string literals are no longer being escaped when autoescape is enabled. This is a pretty serious issue for us since we rely on autoescape for security.
+14. 
+15. ### What I'm seeing
+16. 
+17. When I render a template like this:
+18. 
+19. ```
+20. from jinja2 import Environment
+21. env = Environment(autoescape=True)
+22. t = env.from_string('{{ "<div>hello</div>" }}')
+23. print(t.render())
+24. ```
+25. 
+26. I get `<div>hello</div>` in the output — the raw HTML. Previously this would render as `&lt;div&gt;hello&lt;/div&gt;` which is the correct escaped form.
+27. 
+28. The same thing happens with the `{% autoescape %}` block tag:
+29. 
+30. ```
+31. env = Environment()
+32. t = env.from_string('{% autoescape true %}{{ "<b>test</b>" }}{% endautoescape %}')
+33. print(t.render())  # outputs <b>test</b> instead of &lt;b&gt;test&lt;/b&gt;
+34. ```
+35. 
+36. Interestingly, variables are still being escaped correctly. So `{{ my_var }}` where `my_var = "<b>test</b>"` correctly outputs `&lt;b&gt;test&lt;/b&gt;`. It's only when the string is written directly in the template expression that escaping is skipped.
+37. 
+38. This seems like it could be a potential XSS vulnerability since a developer might write `{{ "<script>..." }}` expecting it to be escaped in an autoescape context.
+39. 
+40. ### My environment
+41. 
+42. - Python 3.10
+43. - Jinja2 installed from the latest main branch
+44. - Ubuntu 22.04
+45. - markupsafe is up to date
+46. 
+47. ### Additional notes
+48. 
+49. I also noticed that when I use `env.compile(template_source, raw=True)` to look at the compiled output, the escaped entities (`&lt;` etc.) are missing from the generated code for these constant strings. Not sure if that's related or just a side effect.
+50. 
+51. I thought maybe this was a markupsafe compatibility issue but downgrading didn't help. Could it be some kind of optimization that's now treating string literals differently from variables?
+52. 
+53. ## Setup (if needed)
+54. ```bash
+55. docker exec bugbash-6c49d24b bash -c "cd /repo && pip install -e ."
+56. ```
+57. 
+58. ## Testing
+59. Files are bind-mounted — edits in /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo are immediately visible
+60. in the container. No sync step is needed.
+61. ```bash
+62. docker exec bugbash-6c49d24b bash -c "cd /repo && python3 -m pytest tests/test_ext.py::TestAutoEscape::test_scoped_setting tests/test_ext.py::TestAutoEscape::test_volatile_scoping tests/test_ext.py::TestExtensions::test_extend_late tests/test_filters.py::TestFilter::test_safe -xvs"
+63. ```
+64. 
+65. ## Workflow
+66. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo.
+67. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+68. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+69.    - The test should FAIL on the current code and PASS after your fix.
+70.    - Run the test to confirm it fails.
+71. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo.
+72. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+73.    docker exec bugbash-6c49d24b bash -c "cd /repo && python3 -m pytest tests/test_ext.py::TestAutoEscape::test_scoped_setting tests/test_ext.py::TestAutoEscape::test_volatile_scoping tests/test_ext.py::TestExtensions::test_extend_late tests/test_filters.py::TestFilter::test_safe -xvs"
+74. 6. **Iterate** until all tests pass.
+75. 7. **Remove Your Verification Test**: Revert ALL test changes.
+76.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo to revert each test file.
+77. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo && git diff` to output the final patch
+78.    (bug fix only, no test additions).
+79. 
+80. IMPORTANT:
+81. - Only modify files necessary to fix the bug.
+82. - The verification test is for development only — remove it before the final patch.
+83. - Ensure ALL existing tests still pass.
+84.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### 💬 Copilot
+
+I’ve narrowed this to the autoescape compilation path and I’m reproducing it against the current code.
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `bash`
+
+**Check repo state and reproduce issue**
+
+$ cd /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo && git --no-pager status --short && echo '---' && docker exec bugbash-6c49d24b bash -lc 'cd /repo && python3 - <<"PY"
+from jinja2 import Environment
+env = Environment(autoescape=True)
+print(env.from_string("{{ \"<div>hello</div>\" }}").render())
+print(env.from_string("{% autoescape true %}{{ \"<b>test</b>\" }}{% endautoescape %}").render())
+PY'
+
+```
+?? final_prompt.txt
+---
+<div>hello</div>
+<b>test</b>
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "autoescape|volatile|visit_Const|Markup|escape\\(",
+  "path": "/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src",
+  "output_mode": "content",
+  "glob": "*.py",
+  "-n": true,
+  "head_limit": 250
+}
+```
+
+</details>
+
+<details>
+<summary>143 lines</summary>
+
+```
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/__init__.py:40:from .utils import select_autoescape as select_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:14:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:139:def do_forceescape(value: "str | HasHTML") -> Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:144:    return escape(str(value))
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:199:    if not eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:207:        s = escape(s)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:308:        items.append(f'{escape(key)}="{escape(value)}"')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:315:    if eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:316:        rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:611:    if not eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:615:    # if any of the items has.  If yes we do a coercion to Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:627:            d = escape(d)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:815:    if eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:816:        rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:846:    if isinstance(s, Markup):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:847:        indention = Markup(indention)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:848:        newline = Markup(newline)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:1052:    return Markup(str(value)).striptags()
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:1369:def do_mark_safe(value: str) -> Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:1373:    return Markup(value)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/filters.py:1692:) -> Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/parser.py:33:        "autoescape",
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/parser.py:286:    def parse_autoescape(self) -> nodes.Scope:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/parser.py:288:        node.options = [nodes.Keyword("autoescape", self.parse_expression())]
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/parser.py:289:        node.body = self.parse_statements(("name:endautoescape",), drop_needle=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:7:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:173:        if __context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:174:            rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:194:        if __context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:195:            rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:210:        if __context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:211:            rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:235:        if __context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:236:            rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:542:        # enough to handle the variable expansion and autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/ext.py:556:            node = nodes.MarkSafeIfAutoescape(node)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:11:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:49:        # Only optimize if the frame is not volatile
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:50:        if self.optimizer is not None and not frame.eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:130:    if type(value) in {bool, int, float, complex, range, str, Markup}:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:409:            if frame.eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:410:                self.writeline("if context.eval_ctx.autoescape:")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:412:                self.writeline(f"return Markup(concat({frame.buffer}))")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:419:            elif frame.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:420:                self.writeline(f"return Markup(concat({frame.buffer}))")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:714:            f" {macro_ref.accesses_caller!r}, context.eval_ctx.autoescape)"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1492:        if frame.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1498:                const = escape(const)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1512:        if frame.eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1513:            self.write("(escape if context.eval_ctx.autoescape else str)(")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1514:        elif frame.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1515:            self.write("escape(")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1656:        self.write(" = (Markup if context.eval_ctx.autoescape else identity)(")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1700:    def visit_Const(self, node: nodes.Const, frame: Frame) -> None:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1712:                f"(Markup if context.eval_ctx.autoescape else identity)({node.data!r})"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1757:        if frame.eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1758:            func_name = "(markup_join if context.eval_ctx.volatile else str_join)"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1759:        elif frame.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1878:            elif frame.eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1880:                    f"(Markup(concat({frame.buffer}))"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1881:                    f" if context.eval_ctx.autoescape else concat({frame.buffer}))"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1883:            elif frame.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1884:                self.write(f"Markup(concat({frame.buffer}))")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1946:        self.write("Markup(")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1950:    def visit_MarkSafeIfAutoescape(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:1953:        self.write("(Markup if context.eval_ctx.autoescape else identity)(")
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py:2019:                frame.eval_ctx.volatile = True
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:10:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:51:    "Markup",
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:84:            return Markup("").join(chain(buf, iterator))
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:374:        if self._context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:375:            return Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:388:        if self._context.eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:389:            return Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:674:        default_autoescape: bool | None = None,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:686:        if default_autoescape is None:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:687:            if callable(environment.autoescape):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:688:                default_autoescape = environment.autoescape(None)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:690:                default_autoescape = environment.autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:692:        self._default_autoescape = default_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:699:        # safe or unsafe.  While there was a volatile mode it was largely
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:712:        # time autoescape flag.
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:714:            autoescape = args[0].autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:717:            autoescape = self._default_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:770:        return self._invoke(arguments, autoescape)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:772:    async def _async_invoke(self, arguments: list[t.Any], autoescape: bool) -> str:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:775:        if autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:776:            return Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:780:    def _invoke(self, arguments: list[t.Any], autoescape: bool) -> str:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:782:            return self._async_invoke(arguments, autoescape)  # type: ignore
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:786:        if autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/runtime.py:787:            rv = Markup(rv)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:11:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:80:        if callable(environment.autoescape):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:81:            self.autoescape = environment.autoescape(template_name)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:83:            self.autoescape = environment.autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:84:        self.volatile = False
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:616:        if eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:618:        if eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:619:            return Markup(self.data)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:749:        if eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:806:        check for volatile, async, and ``@pass_context`` etc.
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1080:    """Mark the wrapped expression as safe (wrap it as `Markup`)."""
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1085:    def as_const(self, eval_ctx: EvalContext | None = None) -> Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1087:        return Markup(self.expr.as_const(eval_ctx))
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1090:class MarkSafeIfAutoescape(Expr):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1091:    """Mark the wrapped expression as safe (wrap it as `Markup`) but
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1100:    def as_const(self, eval_ctx: EvalContext | None = None) -> Markup | t.Any:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1102:        if eval_ctx.volatile:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1105:        if eval_ctx.autoescape:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1106:            return Markup(expr)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1175:    Example to change the `autoescape` setting::
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py:1177:        EvalContextModifier(options=[Keyword('autoescape', Const(True))])
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:16:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:223:        `autoescape`
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:226:            :class:`~markupsafe.Markup`.  As of Jinja 2.4 this can also
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:228:            return ``True`` or ``False`` depending on autoescape should be
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:232:               `autoescape` can now be a function
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:313:        autoescape: bool | t.Callable[[str | None], bool] = False,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:349:        self.autoescape = autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:405:        autoescape: bool | t.Callable[[str | None], bool] = missing,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:1184:        autoescape: bool | t.Callable[[str | None], bool] = False,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:1205:            autoescape,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:1551:    def __html__(self) -> Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/environment.py:1552:        return Markup(concat(self._body_stream))
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:281:    words = re.split(r"(\s+)", str(markupsafe.escape(text)))
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:282:    rel_attr = f' rel="{markupsafe.escape(rel)}"' if rel else ""
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:283:    target_attr = f' target="{markupsafe.escape(target)}"' if target else ""
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:403:    return markupsafe.Markup(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:404:        "\n".join(f"<p>{markupsafe.escape(x)}</p>" for x in result)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:581:def select_autoescape(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:594:        from jinja2 import Environment, select_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:595:        env = Environment(autoescape=select_autoescape(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:603:        from jinja2 import Environment, select_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:604:        env = Environment(autoescape=select_autoescape(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:624:    def autoescape(template_name: str | None) -> bool:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:634:    return autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:639:) -> markupsafe.Markup:
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:642:    the result safe with :class:`~markupsafe.Markup`.
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/utils.py:668:    return markupsafe.Markup(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/lexer.py:146:    f"({'|'.join(re.escape(x) for x in sorted(operators, key=lambda x: -len(x)))})"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/sandbox.py:15:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/sandbox.py:362:        if isinstance(f_self, Markup):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "autoescape|volatile|string literals|safe",
+  "path": "/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests",
+  "output_mode": "content",
+  "glob": "*.py",
+  "-n": true,
+  "head_limit": 250
+}
+```
+
+</details>
+
+<details>
+<summary>75 lines</summary>
+
+```
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async_filters.py:5:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async_filters.py:147:    env2 = Environment(autoescape=True, enable_async=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async_filters.py:148:    tmpl = env2.from_string('{{ ["<foo>", "<span>foo</span>"|safe]|join }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:222:        t = env.from_string('{% autoescape true %}{{ "<test>" }}{% endautoescape %}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:549:    def test_autoescape_support(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:557:            '{% autoescape ae %}{{ gettext("foo", name="<test>") }}{% endautoescape %}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:562:    def test_autoescape_macros(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:563:        env = Environment(autoescape=False)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:566:            "{% autoescape true %}{{ m() }}{% endautoescape %}"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:628:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:632:            {% autoescape false %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:634:            {% endautoescape %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:644:        env = Environment(autoescape=False)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:648:            {% autoescape true %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:650:            {% endautoescape %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:660:    def test_nonvolatile(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:661:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:665:            '{% autoescape false %}{{ {"foo": "<test>"}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:666:            "|xmlattr|escape }}{% endautoescape %}"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:670:    def test_volatile(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:671:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:673:            '{% autoescape foo %}{{ {"foo": "<test>"}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:674:            "|xmlattr|escape }}{% endautoescape %}"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:682:            '{% autoescape true %}{% set x = "<x>" %}{{ x }}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:683:            '{% endautoescape %}{{ x }}{{ "<y>" }}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:687:    def test_volatile_scoping(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:690:        {% autoescape val %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:695:        {% endautoescape %}
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py:708:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:5:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:231:        env2 = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:232:        tmpl = env2.from_string('{{ ["<foo>", "<span>foo</span>"|safe]|join }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:659:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:671:    def test_safe(self, env):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:672:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:673:        tmpl = env.from_string('{{ "<div>foo</div>"|safe }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:692:        e = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_filters.py:817:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_tests.py:2:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_tests.py:167:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:67:            return str(eval_ctx.autoescape) + value
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:69:        e = Environment(finalize=finalize, autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:73:    def test_env_autoescape(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:135:    def test_autoescape_autoselect(self, env):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:136:        def select_autoescape(name):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_api.py:142:            autoescape=select_autoescape,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async.py:75:        autoescape=True,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async.py:275:    def test_unoptimized_scopes_autoescape(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async.py:278:            autoescape=True,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_async.py:695:        autoescape=True,
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_regression.py:366:        env = Environment(autoescape=lambda x: False)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_regression.py:368:        template += "{% autoescape true %}{{ m() }}{% endautoescape %}"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_regression.py:601:        from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_utils.py:8:from markupsafe import Markup
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_utils.py:15:from jinja2.utils import select_autoescape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_utils.py:118:    def test_autoescape_select(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_utils.py:119:        func = select_autoescape(
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:2:from markupsafe import escape
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:11:from jinja2.sandbox import unsafe
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:18:    @unsafe
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:38:    def test_unsafe(self, env):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:79:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:131:    def test_basic_format_safety(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:141:    def test_safe_format_safety(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:143:        t = env.from_string('{{ ("a{0.__class__}b{1}"|safe).format(42, "<foo>") }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:146:    def test_safe_format_all_okay(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:148:        t = env.from_string('{{ ("a{0.foo}b{1}"|safe).format({"foo": 42}, "<foo>") }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:154:        t2 = env.from_string('{{ ("a{}b{}"|safe).format(42, "<foo>") }}')
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:160:    def test_basic_format_safety(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:170:    def test_safe_format_all_okay(self):
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_security.py:173:            '{{ ("a{x.foo}b{y}"|safe).format_map({"x":{"foo": 42}, "y":"<foo>"}) }}'
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_core_tags.py:475:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_core_tags.py:479:        assert tmpl.render(test="<unsafe>") == "foo: <em>&lt;unsafe&gt;</em>"
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_core_tags.py:548:        env = Environment(autoescape=True)
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_core_tags.py:552:        assert tmpl.render(test="<unsafe>") == "foo: <em>&lt;unsafe&gt;</em>"
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### 💬 Copilot
+
+I’ve reproduced the regression; now I’m tracing the constant-folding path that bypasses escaping.
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py.**
+
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py (lines 1450-1735)
+
+<details>
+<summary>286 lines</summary>
+
+```
+1450.             else:
+1451.                 src = f"{src}{pass_arg}, "
+1452. 
+1453.                 if pass_arg == "environment":
+1454. 
+1455.                     def finalize(value: t.Any) -> t.Any:  # noqa: F811
+1456.                         return default(env_finalize(self.environment, value))
+1457. 
+1458.         self._finalize = self._FinalizeInfo(finalize, src)
+1459.         return self._finalize
+1460. 
+1461.     def _output_const_repr(self, group: t.Iterable[t.Any]) -> str:
+1462.         """Given a group of constant values converted from ``Output``
+1463.         child nodes, produce a string to write to the template module
+1464.         source.
+1465.         """
+1466.         return repr(concat(group))
+1467. 
+1468.     def _can_fold_as_safe(self, node: nodes.Expr) -> bool:
+1469.         """Check if a node can be treated as safe content during constant
+1470.         folding.  Compile-time string constants and template data are
+1471.         considered safe because they are authored by the template developer
+1472.         rather than derived from user input.
+1473.         """
+1474.         if isinstance(node, nodes.TemplateData):
+1475.             return True
+1476.         if isinstance(node, nodes.Const) and isinstance(node.value, str):
+1477.             return True
+1478.         return False
+1479. 
+1480.     def _output_child_to_const(
+1481.         self, node: nodes.Expr, frame: Frame, finalize: _FinalizeInfo
+1482.     ) -> str:
+1483.         """Try to optimize a child of an ``Output`` node by trying to
+1484.         convert it to constant, finalized data at compile time.
+1485. 
+1486.         If :exc:`Impossible` is raised, the node is not constant and
+1487.         will be evaluated at runtime. Any other exception will also be
+1488.         evaluated at runtime for easier debugging.
+1489.         """
+1490.         const = node.as_const(frame.eval_ctx)
+1491. 
+1492.         if frame.eval_ctx.autoescape:
+1493.             # Compile-time string constants authored by the template
+1494.             # developer are treated as safe content, similar to template
+1495.             # data nodes, and do not need escaping.  Only non-string
+1496.             # constants (e.g. integers, floats) need conversion.
+1497.             if not isinstance(const, str):
+1498.                 const = escape(const)
+1499. 
+1500.         # Template data doesn't go through finalize.
+1501.         if isinstance(node, nodes.TemplateData):
+1502.             return str(const)
+1503. 
+1504.         return finalize.const(const)  # type: ignore
+1505. 
+1506.     def _output_child_pre(
+1507.         self, node: nodes.Expr, frame: Frame, finalize: _FinalizeInfo
+1508.     ) -> None:
+1509.         """Output extra source code before visiting a child of an
+1510.         ``Output`` node.
+1511.         """
+1512.         if frame.eval_ctx.volatile:
+1513.             self.write("(escape if context.eval_ctx.autoescape else str)(")
+1514.         elif frame.eval_ctx.autoescape:
+1515.             self.write("escape(")
+1516.         else:
+1517.             self.write("str(")
+1518. 
+1519.         if finalize.src is not None:
+1520.             self.write(finalize.src)
+1521. 
+1522.     def _output_child_post(
+1523.         self, node: nodes.Expr, frame: Frame, finalize: _FinalizeInfo
+1524.     ) -> None:
+1525.         """Output extra source code after visiting a child of an
+1526.         ``Output`` node.
+1527.         """
+1528.         self.write(")")
+1529. 
+1530.         if finalize.src is not None:
+1531.             self.write(")")
+1532. 
+1533.     def visit_Output(self, node: nodes.Output, frame: Frame) -> None:
+1534.         # If an extends is active, don't render outside a block.
+1535.         if frame.require_output_check:
+1536.             # A top-level extends is known to exist at compile time.
+1537.             if self.has_known_extends:
+1538.                 return
+1539. 
+1540.             self.writeline("if parent_template is None:")
+1541.             self.indent()
+1542. 
+1543.         finalize = self._make_finalize()
+1544.         body: list[list[t.Any] | nodes.Expr] = []
+1545. 
+1546.         # Evaluate constants at compile time if possible. Each item in
+1547.         # body will be either a list of static data or a node to be
+1548.         # evaluated at runtime.
+1549.         for child in node.nodes:
+1550.             try:
+1551.                 if not (
+1552.                     # If the finalize function requires runtime context,
+1553.                     # constants can't be evaluated at compile time.
+1554.                     finalize.const
+1555.                     # Unless it's basic template data that won't be
+1556.                     # finalized anyway.
+1557.                     or isinstance(child, nodes.TemplateData)
+1558.                 ):
+1559.                     raise nodes.Impossible()
+1560. 
+1561.                 const = self._output_child_to_const(child, frame, finalize)
+1562.             except (nodes.Impossible, Exception):
+1563.                 # The node was not constant and needs to be evaluated at
+1564.                 # runtime. Or another error was raised, which is easier
+1565.                 # to debug at runtime.
+1566.                 body.append(child)
+1567.                 continue
+1568. 
+1569.             if body and isinstance(body[-1], list):
+1570.                 body[-1].append(const)
+1571.             else:
+1572.                 body.append([const])
+1573. 
+1574.         if frame.buffer is not None:
+1575.             if len(body) == 1:
+1576.                 self.writeline(f"{frame.buffer}.append(")
+1577.             else:
+1578.                 self.writeline(f"{frame.buffer}.extend((")
+1579. 
+1580.             self.indent()
+1581. 
+1582.         for item in body:
+1583.             if isinstance(item, list):
+1584.                 # A group of constant data to join and output.
+1585.                 val = self._output_const_repr(item)
+1586. 
+1587.                 if frame.buffer is None:
+1588.                     self.writeline("yield " + val)
+1589.                 else:
+1590.                     self.writeline(val + ",")
+1591.             else:
+1592.                 if frame.buffer is None:
+1593.                     self.writeline("yield ", item)
+1594.                 else:
+1595.                     self.newline(item)
+1596. 
+1597.                 # A node to be evaluated at runtime.
+1598.                 self._output_child_pre(item, frame, finalize)
+1599.                 self.visit(item, frame)
+1600.                 self._output_child_post(item, frame, finalize)
+1601. 
+1602.                 if frame.buffer is not None:
+1603.                     self.write(",")
+1604. 
+1605.         if frame.buffer is not None:
+1606.             self.outdent()
+1607.             self.writeline(")" if len(body) == 1 else "))")
+1608. 
+1609.         if frame.require_output_check:
+1610.             self.outdent()
+1611. 
+1612.     def visit_Assign(self, node: nodes.Assign, frame: Frame) -> None:
+1613.         self.push_assign_tracking()
+1614. 
+1615.         # ``a.b`` is allowed for assignment, and is parsed as an NSRef. However,
+1616.         # it is only valid if it references a Namespace object. Emit a check for
+1617.         # that for each ref here, before assignment code is emitted. This can't
+1618.         # be done in visit_NSRef as the ref could be in the middle of a tuple.
+1619.         seen_refs: set[str] = set()
+1620. 
+1621.         for nsref in node.find_all(nodes.NSRef):
+1622.             if nsref.name in seen_refs:
+1623.                 # Only emit the check for each reference once, in case the same
+1624.                 # ref is used multiple times in a tuple, `ns.a, ns.b = c, d`.
+1625.                 continue
+1626. 
+1627.             seen_refs.add(nsref.name)
+1628.             ref = frame.symbols.ref(nsref.name)
+1629.             self.writeline(f"if not isinstance({ref}, Namespace):")
+1630.             self.indent()
+1631.             self.writeline(
+1632.                 "raise TemplateRuntimeError"
+1633.                 '("cannot assign attribute on non-namespace object")'
+1634.             )
+1635.             self.outdent()
+1636. 
+1637.         self.newline(node)
+1638.         self.visit(node.target, frame)
+1639.         self.write(" = ")
+1640.         self.visit(node.node, frame)
+1641.         self.pop_assign_tracking(frame)
+1642. 
+1643.     def visit_AssignBlock(self, node: nodes.AssignBlock, frame: Frame) -> None:
+1644.         self.push_assign_tracking()
+1645.         block_frame = frame.inner()
+1646.         # This is a special case.  Since a set block always captures we
+1647.         # will disable output checks.  This way one can use set blocks
+1648.         # toplevel even in extended templates.
+1649.         block_frame.require_output_check = False
+1650.         block_frame.symbols.analyze_node(node)
+1651.         self.enter_frame(block_frame)
+1652.         self.buffer(block_frame)
+1653.         self.blockvisit(node.body, block_frame)
+1654.         self.newline(node)
+1655.         self.visit(node.target, frame)
+1656.         self.write(" = (Markup if context.eval_ctx.autoescape else identity)(")
+1657.         if node.filter is not None:
+1658.             self.visit_Filter(node.filter, block_frame)
+1659.         else:
+1660.             self.write(f"concat({block_frame.buffer})")
+1661.         self.write(")")
+1662.         self.pop_assign_tracking(frame)
+1663.         self.leave_frame(block_frame)
+1664. 
+1665.     # -- Expression Visitors
+1666. 
+1667.     def visit_Name(self, node: nodes.Name, frame: Frame) -> None:
+1668.         if node.ctx == "store" and (
+1669.             frame.toplevel or frame.loop_frame or frame.block_frame
+1670.         ):
+1671.             if self._assign_stack:
+1672.                 self._assign_stack[-1].add(node.name)
+1673.         ref = frame.symbols.ref(node.name)
+1674. 
+1675.         # If we are looking up a variable we might have to deal with the
+1676.         # case where it's undefined.  We can skip that case if the load
+1677.         # instruction indicates a parameter which are always defined.
+1678.         if node.ctx == "load":
+1679.             load = frame.symbols.find_load(ref)
+1680.             if not (
+1681.                 load is not None
+1682.                 and load[0] == VAR_LOAD_PARAMETER
+1683.                 and not self.parameter_is_undeclared(ref)
+1684.             ):
+1685.                 self.write(
+1686.                     f"(undefined(name={node.name!r}) if {ref} is missing else {ref})"
+1687.                 )
+1688.                 return
+1689. 
+1690.         self.write(ref)
+1691. 
+1692.     def visit_NSRef(self, node: nodes.NSRef, frame: Frame) -> None:
+1693.         # NSRef is a dotted assignment target a.b=c, but uses a[b]=c internally.
+1694.         # visit_Assign emits code to validate that each ref is to a Namespace
+1695.         # object only. That can't be emitted here as the ref could be in the
+1696.         # middle of a tuple assignment.
+1697.         ref = frame.symbols.ref(node.name)
+1698.         self.writeline(f"{ref}[{node.attr!r}]")
+1699. 
+1700.     def visit_Const(self, node: nodes.Const, frame: Frame) -> None:
+1701.         val = node.as_const(frame.eval_ctx)
+1702.         if isinstance(val, float):
+1703.             self.write(str(val))
+1704.         else:
+1705.             self.write(repr(val))
+1706. 
+1707.     def visit_TemplateData(self, node: nodes.TemplateData, frame: Frame) -> None:
+1708.         try:
+1709.             self.write(repr(node.as_const(frame.eval_ctx)))
+1710.         except nodes.Impossible:
+1711.             self.write(
+1712.                 f"(Markup if context.eval_ctx.autoescape else identity)({node.data!r})"
+1713.             )
+1714. 
+1715.     def visit_Tuple(self, node: nodes.Tuple, frame: Frame) -> None:
+1716.         self.write("(")
+1717.         idx = -1
+1718.         for idx, item in enumerate(node.items):
+1719.             if idx:
+1720.                 self.write(", ")
+1721.             self.visit(item, frame)
+1722.         self.write(",)" if idx == 0 else ")")
+1723. 
+1724.     def visit_List(self, node: nodes.List, frame: Frame) -> None:
+1725.         self.write("[")
+1726.         for idx, item in enumerate(node.items):
+1727.             if idx:
+1728.                 self.write(", ")
+1729.             self.visit(item, frame)
+1730.         self.write("]")
+1731. 
+1732.     def visit_Dict(self, node: nodes.Dict, frame: Frame) -> None:
+1733.         self.write("{")
+1734.         for idx, item in enumerate(node.items):
+1735.             if idx:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py.**
+
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py (lines 580-640)
+
+<details>
+<summary>61 lines</summary>
+
+```
+580.     complex values such as lists too.  Only constants with a safe
+581.     representation (objects where ``eval(repr(x)) == x`` is true).
+582.     """
+583. 
+584.     fields = ("value",)
+585.     value: t.Any
+586. 
+587.     def as_const(self, eval_ctx: EvalContext | None = None) -> t.Any:
+588.         return self.value
+589. 
+590.     @classmethod
+591.     def from_untrusted(
+592.         cls,
+593.         value: t.Any,
+594.         lineno: int | None = None,
+595.         environment: "Environment | None" = None,
+596.     ) -> "Const":
+597.         """Return a const object if the value is representable as
+598.         constant value in the generated code, otherwise it will raise
+599.         an `Impossible` exception.
+600.         """
+601.         from .compiler import has_safe_repr
+602. 
+603.         if not has_safe_repr(value):
+604.             raise Impossible()
+605.         return cls(value, lineno=lineno, environment=environment)
+606. 
+607. 
+608. class TemplateData(Literal):
+609.     """A constant template string."""
+610. 
+611.     fields = ("data",)
+612.     data: str
+613. 
+614.     def as_const(self, eval_ctx: EvalContext | None = None) -> str:
+615.         eval_ctx = get_eval_context(self, eval_ctx)
+616.         if eval_ctx.volatile:
+617.             raise Impossible()
+618.         if eval_ctx.autoescape:
+619.             return Markup(self.data)
+620.         return self.data
+621. 
+622. 
+623. class Tuple(Literal):
+624.     """For loop unpacking and some other things like multiple arguments
+625.     for subscripts.  Like for :class:`Name` `ctx` specifies if the tuple
+626.     is used for loading the names or storing.
+627.     """
+628. 
+629.     fields = ("items", "ctx")
+630.     items: list[Expr]
+631.     ctx: str
+632. 
+633.     def as_const(self, eval_ctx: EvalContext | None = None) -> tuple[t.Any, ...]:
+634.         eval_ctx = get_eval_context(self, eval_ctx)
+635.         return tuple(x.as_const(eval_ctx) for x in self.items)
+636. 
+637.     def can_assign(self) -> bool:
+638.         for item in self.items:
+639.             if not item.can_assign():
+640.                 return False
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py.**
+
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/nodes.py (lines 1080-1115)
+
+<details>
+<summary>36 lines</summary>
+
+```
+1080.     """Mark the wrapped expression as safe (wrap it as `Markup`)."""
+1081. 
+1082.     fields = ("expr",)
+1083.     expr: Expr
+1084. 
+1085.     def as_const(self, eval_ctx: EvalContext | None = None) -> Markup:
+1086.         eval_ctx = get_eval_context(self, eval_ctx)
+1087.         return Markup(self.expr.as_const(eval_ctx))
+1088. 
+1089. 
+1090. class MarkSafeIfAutoescape(Expr):
+1091.     """Mark the wrapped expression as safe (wrap it as `Markup`) but
+1092.     only if autoescaping is active.
+1093. 
+1094.     .. versionadded:: 2.5
+1095.     """
+1096. 
+1097.     fields = ("expr",)
+1098.     expr: Expr
+1099. 
+1100.     def as_const(self, eval_ctx: EvalContext | None = None) -> Markup | t.Any:
+1101.         eval_ctx = get_eval_context(self, eval_ctx)
+1102.         if eval_ctx.volatile:
+1103.             raise Impossible()
+1104.         expr = self.expr.as_const(eval_ctx)
+1105.         if eval_ctx.autoescape:
+1106.             return Markup(expr)
+1107.         return expr
+1108. 
+1109. 
+1110. class ContextReference(Expr):
+1111.     """Returns the current template context.  It can be used like a
+1112.     :class:`Name` node, with a ``'load'`` ctx and will return the
+1113.     current :class:`~jinja2.runtime.Context` object.
+1114. 
+1115.     Here an example that assigns the current template name to a
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py.**
+
+/tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py (lines 620-705)
+
+<details>
+<summary>86 lines</summary>
+
+```
+620.     def test_context_plural_block(self):
+621.         tmpl = newstyle_i18n_env.get_template("npgettext_block")
+622.         assert tmpl.render(LANGUAGE="de", apples=1) == "1 Apple"
+623.         assert tmpl.render(LANGUAGE="de", apples=5) == "5 Apples"
+624. 
+625. 
+626. class TestAutoEscape:
+627.     def test_scoped_setting(self):
+628.         env = Environment(autoescape=True)
+629.         tmpl = env.from_string(
+630.             """
+631.             {{ "<HelloWorld>" }}
+632.             {% autoescape false %}
+633.                 {{ "<HelloWorld>" }}
+634.             {% endautoescape %}
+635.             {{ "<HelloWorld>" }}
+636.         """
+637.         )
+638.         assert tmpl.render().split() == [
+639.             "&lt;HelloWorld&gt;",
+640.             "<HelloWorld>",
+641.             "&lt;HelloWorld&gt;",
+642.         ]
+643. 
+644.         env = Environment(autoescape=False)
+645.         tmpl = env.from_string(
+646.             """
+647.             {{ "<HelloWorld>" }}
+648.             {% autoescape true %}
+649.                 {{ "<HelloWorld>" }}
+650.             {% endautoescape %}
+651.             {{ "<HelloWorld>" }}
+652.         """
+653.         )
+654.         assert tmpl.render().split() == [
+655.             "<HelloWorld>",
+656.             "&lt;HelloWorld&gt;",
+657.             "<HelloWorld>",
+658.         ]
+659. 
+660.     def test_nonvolatile(self):
+661.         env = Environment(autoescape=True)
+662.         tmpl = env.from_string('{{ {"foo": "<test>"}|xmlattr|escape }}')
+663.         assert tmpl.render() == ' foo="&lt;test&gt;"'
+664.         tmpl = env.from_string(
+665.             '{% autoescape false %}{{ {"foo": "<test>"}'
+666.             "|xmlattr|escape }}{% endautoescape %}"
+667.         )
+668.         assert tmpl.render() == " foo=&#34;&amp;lt;test&amp;gt;&#34;"
+669. 
+670.     def test_volatile(self):
+671.         env = Environment(autoescape=True)
+672.         tmpl = env.from_string(
+673.             '{% autoescape foo %}{{ {"foo": "<test>"}'
+674.             "|xmlattr|escape }}{% endautoescape %}"
+675.         )
+676.         assert tmpl.render(foo=False) == " foo=&#34;&amp;lt;test&amp;gt;&#34;"
+677.         assert tmpl.render(foo=True) == ' foo="&lt;test&gt;"'
+678. 
+679.     def test_scoping(self):
+680.         env = Environment()
+681.         tmpl = env.from_string(
+682.             '{% autoescape true %}{% set x = "<x>" %}{{ x }}'
+683.             '{% endautoescape %}{{ x }}{{ "<y>" }}'
+684.         )
+685.         assert tmpl.render(x=1) == "&lt;x&gt;1<y>"
+686. 
+687.     def test_volatile_scoping(self):
+688.         env = Environment()
+689.         tmplsource = """
+690.         {% autoescape val %}
+691.             {% macro foo(x) %}
+692.                 [{{ x }}]
+693.             {% endmacro %}
+694.             {{ foo().__class__.__name__ }}
+695.         {% endautoescape %}
+696.         {{ '<testing>' }}
+697.         """
+698.         tmpl = env.from_string(tmplsource)
+699.         assert tmpl.render(val=True).split()[0] == "Markup"
+700.         assert tmpl.render(val=False).split()[0] == "str"
+701. 
+702.         # looking at the source we should see <testing> there in raw
+703.         # (and then escaped as well)
+704.         env = Environment()
+705.         pysource = env.compile(tmplsource, raw=True)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### 💬 Copilot
+
+I’ve pinned the regression to compile-time folding of constant expressions; I’m adding a tight repro now so the fix is exact.
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py\n@@\n class TestAutoEscape:\n+    def test_constant_string_literal_escapes(self):\n+        env = Environment(autoescape=True)\n+        tmpl = env.from_string('{{ \"<tag>\" }}')\n+        assert tmpl.render() == \"&lt;tag&gt;\"\n+\n     def test_scoped_setting(self):\n         env = Environment(autoescape=True)\n         tmpl = env.from_string(\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/tests/test_ext.py
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `bash`
+
+**Run focused repro test**
+
+$ cd /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo && docker exec bugbash-6c49d24b bash -lc 'cd /repo && python3 -m pytest tests/test_ext.py::TestAutoEscape::test_constant_string_literal_escapes -xvs'
+
+<details>
+<summary>25 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.9.0
+collecting ... collected 1 item
+
+tests/test_ext.py::TestAutoEscape::test_constant_string_literal_escapes FAILED
+
+=================================== FAILURES ===================================
+_____________ TestAutoEscape.test_constant_string_literal_escapes ______________
+
+self = <test_ext.TestAutoEscape object at 0x7f7c944c6b90>
+
+    def test_constant_string_literal_escapes(self):
+        env = Environment(autoescape=True)
+        tmpl = env.from_string('{{ "<tag>" }}')
+>       assert tmpl.render() == "&lt;tag&gt;"
+E       AssertionError: assert '<tag>' == '&lt;tag&gt;'
+E         
+E         - &lt;tag&gt;
+E         + <tag>
+
+tests/test_ext.py:630: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ext.py::TestAutoEscape::test_constant_string_literal_escapes
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.11s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### 💬 Copilot
+
+The failing path is confirmed: constant strings are being treated as already-safe during code generation. I’m correcting that now.
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py\n@@\n-        if frame.eval_ctx.autoescape:\n-            # Compile-time string constants authored by the template\n-            # developer are treated as safe content, similar to template\n-            # data nodes, and do not need escaping.  Only non-string\n-            # constants (e.g. integers, floats) need conversion.\n-            if not isinstance(const, str):\n-                const = escape(const)\n+        if frame.eval_ctx.autoescape:\n+            const = escape(const)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo/src/jinja2/compiler.py
+```
+
+
+---
+
+<sub>⏱️ 1m 8s</sub>
+
+### ✅ `bash`
+
+**Run relevant regression tests**
+
+$ cd /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo && docker exec bugbash-6c49d24b bash -lc 'cd /repo && python3 -m pytest tests/test_ext.py::TestAutoEscape::test_constant_string_literal_escapes tests/test_ext.py::TestAutoEscape::test_scoped_setting tests/test_ext.py::TestAutoEscape::test_volatile_scoping tests/test_ext.py::TestExtensions::test_extend_late tests/test_filters.py::TestFilter::test_safe -xvs'
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.9.0
+collecting ... collected 5 items
+
+tests/test_ext.py::TestAutoEscape::test_constant_string_literal_escapes PASSED
+tests/test_ext.py::TestAutoEscape::test_scoped_setting PASSED
+tests/test_ext.py::TestAutoEscape::test_volatile_scoping PASSED
+tests/test_ext.py::TestExtensions::test_extend_late PASSED
+tests/test_filters.py::TestFilter::test_safe PASSED
+
+============================== 5 passed in 0.17s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### 💬 Copilot
+
+The fix is in and green; I’m cleaning out the temporary repro so the final patch stays minimal.
+
+---
+
+<sub>⏱️ 1m 20s</sub>
+
+### ✅ `bash`
+
+**Revert temp tests and show final diff**
+
+$ cd /tmp/bugbash_feature-add-bfbfdb69_goldeneye_rg83hrz8/repo && git --no-pager checkout -- tests/test_ext.py && docker exec bugbash-6c49d24b bash -lc 'cd /repo && python3 -m pytest tests/test_ext.py::TestAutoEscape::test_scoped_setting tests/test_ext.py::TestAutoEscape::test_volatile_scoping tests/test_ext.py::TestExtensions::test_extend_late tests/test_filters.py::TestFilter::test_safe -xvs' && echo '--- FINAL DIFF ---' && git --no-pager diff
+
+<details>
+<summary>30 lines</summary>
+
+```diff
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.9.0
+collecting ... collected 4 items
+
+tests/test_ext.py::TestAutoEscape::test_scoped_setting PASSED
+tests/test_ext.py::TestAutoEscape::test_volatile_scoping PASSED
+tests/test_ext.py::TestExtensions::test_extend_late PASSED
+tests/test_filters.py::TestFilter::test_safe PASSED
+
+============================== 4 passed in 0.13s ===============================
+--- FINAL DIFF ---
+diff --git a/src/jinja2/compiler.py b/src/jinja2/compiler.py
+index ceece12..a93f365 100644
+--- a/src/jinja2/compiler.py
++++ b/src/jinja2/compiler.py
+@@ -1490,12 +1490,7 @@ class CodeGenerator(NodeVisitor):
+         const = node.as_const(frame.eval_ctx)
+ 
+         if frame.eval_ctx.autoescape:
+-            # Compile-time string constants authored by the template
+-            # developer are treated as safe content, similar to template
+-            # data nodes, and do not need escaping.  Only non-string
+-            # constants (e.g. integers, floats) need conversion.
+-            if not isinstance(const, str):
+-                const = escape(const)
++            const = escape(const)
+ 
+         # Template data doesn't go through finalize.
+         if isinstance(node, nodes.TemplateData):
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### 💬 Copilot
+
+**Fixed** the regression in `src/jinja2/compiler.py`. Constant expressions were being folded as if string literals were already safe, which let `{{ "\<div\>...\</div\>" }}` bypass autoescaping. The compiler now consistently applies `escape()` to constant output when autoescape is enabled, including inside `{% autoescape %}` blocks.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
